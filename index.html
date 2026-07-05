@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>A Escala do Nosso Amor</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Space+Grotesk:wght@300;500;700&family=Caveat:wght@700&display=swap" rel="stylesheet">
+    
+    <style>
+        body, html {
+            margin: 0; padding: 0; width: 100vw; height: 100vh;
+            background: #020005; color: #fff;
+            font-family: 'Space Grotesk', sans-serif; overflow: hidden;
+            cursor: pointer;
+        }
+
+        /* Fundo estrelado imersivo */
+        .stars {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: url('https://www.transparenttextures.com/patterns/stardust.png');
+            z-index: 0; pointer-events: none; opacity: 0.6;
+        }
+
+        /* ==========================================
+           O PALCO DO ZOOM (Camadas 2D Inteligentes)
+           ========================================== */
+        #viewport {
+            position: absolute; top: 0; left: 0; width: 100vw; height: 100vh;
+            z-index: 2; overflow: hidden;
+        }
+
+        .objeto-zoom {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%) scale(15); /* Começa gigante e invisível */
+            opacity: 0; 
+            width: 90vw; height: 85vh; /* Garante que a foto NUNCA vai cortar na tela */
+            display: flex; justify-content: center; align-items: center;
+            pointer-events: none;
+        }
+
+        .objeto-zoom img {
+            max-width: 100%; max-height: 100%; object-fit: contain;
+            filter: drop-shadow(0 0 25px rgba(0, 255, 255, 0.2));
+        }
+
+        /* ==========================================
+           INTERFACE FUTURISTA / SCIFI
+           ========================================== */
+        #ui {
+            position: absolute; top: 5%; left: 5%; width: 380px;
+            background: rgba(5, 0, 20, 0.6); border-left: 4px solid #00ffff;
+            padding: 25px; border-radius: 8px; backdrop-filter: blur(12px);
+            z-index: 100; pointer-events: none; box-shadow: 0 10px 40px rgba(0, 255, 255, 0.1);
+        }
+
+        h1 { font-family: 'Orbitron', sans-serif; color: #00ffff; margin: 0 0 10px 0; font-size: 1.8rem; text-transform: uppercase; letter-spacing: 2px; }
+        p { font-size: 1.1rem; line-height: 1.6; margin: 0; color: #e0e0ff; }
+        
+        #dica {
+            position: absolute; bottom: 5%; left: 50%; transform: translateX(-50%);
+            color: #bd00ff; font-family: 'Orbitron', sans-serif; letter-spacing: 4px;
+            font-size: 0.9rem; text-transform: uppercase; z-index: 100;
+            animation: pisca 2s infinite; pointer-events: none;
+        }
+
+        /* ==========================================
+           O GRAND FINALE: CORAÇÃO COM TEXTO DENTRO
+           ========================================== */
+        #container-coracao {
+            position: relative; width: 100%; height: 100%;
+            display: flex; justify-content: center; align-items: center;
+            filter: drop-shadow(0 0 50px rgba(255, 0, 85, 0.8));
+        }
+
+        #container-coracao img {
+            position: absolute; width: 100%; height: 100%; object-fit: contain; z-index: 1;
+        }
+
+        .texto-coracao {
+            position: relative; z-index: 2; font-family: 'Caveat', cursive;
+            font-size: 4rem; color: #fff; text-align: center;
+            text-shadow: 3px 3px 15px rgba(0,0,0,1), 0 0 30px #ff0055;
+            max-width: 70%; line-height: 1.2;
+        }
+
+        @keyframes pisca { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <div class="stars"></div>
+
+    <div id="ui">
+        <h1 id="titulo">Carregando...</h1>
+        <p id="descricao">Iniciando sistema de mapeamento cósmico.</p>
+    </div>
+
+    <div id="dica">Clique na tela para afastar a câmera</div>
+
+    <div id="viewport">
+        </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+    <script>
+        // Agora todos os links estão diretos, sem a pasta "imagens/"
+        const roteiro = [
+            { id: 0, img: "pessoa.png", titulo: "Você", desc: "Uma pessoa normal. O centro do nosso universo." },
+            { id: 1, img: "predio.png", titulo: "Um Prédio", desc: "A arquitetura humana. Perto dele, nós somos pequenos." },
+            { id: 2, img: "lua.png", titulo: "A Lua", desc: "O nosso satélite natural. Um prédio inteiro não passa de poeira aqui." },
+            { id: 3, img: "terra.png", titulo: "Planeta Terra", desc: "Nossa casa azul. Nós estamos naquele pontinho ali." },
+            { id: 4, img: "jupiter.png", titulo: "Júpiter", desc: "Para dar o choque de proporção. Cabem mais de 1.300 Terras aqui dentro!" },
+            { id: 5, img: "sol.png", titulo: "O Sol", desc: "A nossa estrela. A Terra vira um grão de areia e Júpiter uma bolinha de gude." },
+            { id: 6, img: "betelgeuse.png", titulo: "Betelgeuse", desc: "Estrela Supergigante. Se estivesse no lugar do Sol, engoliria a Terra, Marte e Júpiter." },
+            { id: 7, img: "sistema_solar.png", titulo: "O Sistema Solar", desc: "A bolha inteira onde vivemos. As órbitas são apenas pequenos discos." },
+            { id: 8, img: "via_lactea.png", titulo: "A Via Láctea", desc: "Nossa galáxia com bilhões de estrelas. O Sistema Solar é um pixel invisível aqui." },
+            { id: 9, img: "laniakea.png", titulo: "Laniakea", desc: "O nosso 'bairro', contendo mais de 100 mil galáxias. Significa 'céu imensurável'." },
+            { id: 10, img: "universo.png", titulo: "Universo Observável", desc: "A teia cósmica. Tudo o que a humanidade consegue ver, a maior escala conhecida." },
+            { id: 11, img: "coracao.png", titulo: "", desc: "", especial: true }
+        ];
+
+        const viewport = document.getElementById('viewport');
+        let passoAtual = 0;
+        let animando = false;
+
+        // ==========================================
+        // CONSTRUIR O UNIVERSO (Z-INDEX INTELIGENTE)
+        // ==========================================
+        roteiro.forEach((item, index) => {
+            const div = document.createElement('div');
+            div.className = 'objeto-zoom';
+            div.id = `obj-${item.id}`;
+            
+            div.style.zIndex = roteiro.length - index;
+
+            if (item.especial) {
+                div.innerHTML = `
+                    <div id="container-coracao">
+                        <img src="${item.img}" alt="Coração">
+                        <div class="texto-coracao">Meu amor pela minha princesa linda Isabelly Marques</div>
+                    </div>
+                `;
+            } else {
+                div.innerHTML = `<img src="${item.img}" alt="${item.titulo}">`;
+            }
+
+            viewport.appendChild(div);
+        });
+
+        // ==========================================
+        // LÓGICA DE INÍCIO
+        // ==========================================
+        gsap.set('#obj-0', { scale: 1, opacity: 1 });
+        
+        document.getElementById('titulo').innerText = roteiro[0].titulo;
+        document.getElementById('descricao').innerText = roteiro[0].desc;
+
+        // ==========================================
+        // O CLIQUE (EFEITO DE ZOOM OUT)
+        // ==========================================
+        document.body.addEventListener('click', () => {
+            if (animando || passoAtual >= roteiro.length - 1) return;
+
+            animando = true;
+            passoAtual++;
+
+            gsap.to(`#obj-${passoAtual - 1}`, { 
+                scale: 0.03, 
+                opacity: 0.6, 
+                duration: 4, 
+                ease: "power2.inOut" 
+            });
+
+            if (passoAtual - 2 >= 0) {
+                gsap.to(`#obj-${passoAtual - 2}`, { opacity: 0, duration: 2 });
+            }
+
+            if (passoAtual === roteiro.length - 1) {
+                gsap.to(['#ui', '#dica'], { opacity: 0, duration: 1 });
+            } else {
+                gsap.to('#ui', { opacity: 0, duration: 0.5, onComplete: () => {
+                    document.getElementById('titulo').innerText = roteiro[passoAtual].titulo;
+                    document.getElementById('descricao').innerText = roteiro[passoAtual].desc;
+                    gsap.to('#ui', { opacity: 1, duration: 1 });
+                }});
+            }
+
+            gsap.fromTo(`#obj-${passoAtual}`, 
+                { scale: 12, opacity: 0 }, 
+                { scale: 1, opacity: 1, duration: 4, ease: "power2.inOut", onComplete: () => { animando = false; } }
+            );
+        });
+    </script>
+</body>
+</html>
